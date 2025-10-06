@@ -28,11 +28,9 @@ async fn main() {
                     move |req: hyper::Request<hyper::body::Incoming>| proxy(req, handle.clone()),
                 );
                 let io = hyper_util::rt::TokioIo::new(stream);
-                tokio::spawn(async move {
-                    let server = hyper::server::conn::http1::Builder::new();
-                    let conn = server.serve_connection(io, service);
-                    let _ = conn.await;
-                });
+                let server = hyper::server::conn::http1::Builder::new();
+                let conn = server.serve_connection(io, service);
+                let _ = conn.await;
             });
         }
     });
@@ -52,15 +50,10 @@ async fn main() {
     }
 }
 
-async fn proxy<B>(
-    request: hyper::Request<B>,
+async fn proxy(
+    request: hyper::Request<hyper::body::Incoming>,
     handle: Option<Handle>,
-) -> Result<hyper::Response<hyper::body::Incoming>, String>
-where
-    B: hyper::body::Body + std::fmt::Debug + Send + Unpin + 'static,
-    <B as hyper::body::Body>::Data: Send + Sync + 'static,
-    <B as hyper::body::Body>::Error: std::error::Error + Send + Sync + 'static,
-{
+) -> Result<hyper::Response<hyper::body::Incoming>, String> {
     let Some(handle) = handle else {
         return Err("Missing handle".into());
     };
