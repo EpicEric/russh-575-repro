@@ -5,9 +5,24 @@ use russh::{
     server::{Config, Handle, Handler, Server as RusshServer},
 };
 use tokio::net::TcpListener;
+use tracing_subscriber::{Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
 async fn main() {
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::fmt::Layer::default()
+                .compact()
+                .with_filter(
+                    tracing_subscriber::EnvFilter::builder()
+                        .with_default_directive(tracing::level_filters::LevelFilter::INFO.into())
+                        // .with_default_directive(tracing::level_filters::LevelFilter::DEBUG.into())
+                        .from_env_lossy(),
+                ),
+        )
+        .try_init()
+        .unwrap();
+
     let ssh_socket = TcpListener::bind(("0.0.0.0", 2222)).await.unwrap();
     let http_socket = TcpListener::bind(("0.0.0.0", 3000)).await.unwrap();
     let client = Arc::new(Mutex::default());
